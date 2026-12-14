@@ -1,6 +1,7 @@
 -- Demo requests: platform data outside tenants, written by the landing API
 -- through the security-definer function and read by service_role.
 begin;
+\ir ../helpers/tenancy.psql
 select plan(7);
 
 select has_table('soren', 'demo_requests');
