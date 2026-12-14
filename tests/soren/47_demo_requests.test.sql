@@ -4,7 +4,7 @@ begin;
 \ir ../helpers/tenancy.psql
 select plan(7);
 
-select has_table('soren', 'demo_requests');
+select ok(to_regclass('soren.demo_requests') is not null, 'demo_requests table exists');
 select has_function(
   'soren',
   'create_demo_request',
