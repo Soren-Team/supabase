@@ -74,6 +74,12 @@ select throws_ok(
 );
 
 -- The execution kinds keep working, and an unknown kind stays refused.
+select soren.ensure_event_partition('2026-12-18');
+insert into soren.events (id, tenant_id, integration_id, timestamp, schema_version, source,
+  operation, severity, dedup_key)
+values ('00000000-0000-4000-8000-0000005205a1', '00000000-0000-4000-8000-0000005200a1',
+  '00000000-0000-4000-8000-0000005201a1', '2026-12-18T14:00:00Z', '1.0',
+  '{"provider": "gcp"}', 'run', 'ERROR', 'dedup-52a');
 insert into soren.diagnosis_evidence (tenant_id, diagnosis_id, rank, kind, event_id,
   event_timestamp, label, finding)
 values ('00000000-0000-4000-8000-0000005200a1', '00000000-0000-4000-8000-0000005204a1', 3, 'event',
