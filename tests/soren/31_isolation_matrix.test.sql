@@ -110,6 +110,10 @@ begin
   insert into soren.connectors (id, tenant_id, integration_id, provider, name)
   values (connector, t, integration, 'gcp', 'Cloud Logging');
   insert into soren.connector_syncs (tenant_id, connector_id) values (t, connector);
+  insert into soren.service_metrics (tenant_id, integration_id, connector_id, app_type, service,
+    bucket_start, bucket_seconds, source)
+  values (t, integration, connector, 'cloud_run', 'orders-api', '2026-11-02T14:00:00Z', 300,
+    'monitoring');
   insert into soren.notification_channels (tenant_id, type, name, config)
   values (t, 'email', 'E-mail dos gestores', '{"audience": "managers"}');
   insert into soren.alert_rules (tenant_id, name, conditions)
