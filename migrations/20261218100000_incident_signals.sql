@@ -85,14 +85,26 @@ create table soren.incident_signals (
     constraint incident_signals_unit_check check (
       unit = any (array['ms'::text, 'percent'::text, 'count'::text, 'seconds'::text])),
     constraint incident_signals_breach_check check (last_breach_at >= first_breach_at),
-    constraint incident_signals_series_check check (
-      jsonb_typeof(series) = 'array'
-      and jsonb_array_length(series) <= 144
-      and not exists (
-        select 1 from jsonb_array_elements(series) e
-        where jsonb_typeof(e) <> 'object')
-    )
+    constraint incident_signals_series_check check (soren.signal_series_ok(series))
 );
+
+-- Postgres allows no subquery inside a check constraint, so the series
+-- validation lives in an immutable helper: an array of at most 144 points,
+-- each point an object.
+create function soren.signal_series_ok(series jsonb) returns boolean
+    language plpgsql immutable
+    as $$
+begin
+  if jsonb_typeof(signal_series_ok.series) <> 'array'
+    or jsonb_array_length(signal_series_ok.series) > 144 then
+    return false;
+  end if;
+  return not exists (
+    select 1 from jsonb_array_elements(signal_series_ok.series) e
+    where jsonb_typeof(e) <> 'object'
+  );
+end;
+$$;
 
 comment on table soren.incident_signals is
   'Signal snapshot of an incident opened by a metric over its threshold: the breach facts and the series of up to 144 buckets.';
