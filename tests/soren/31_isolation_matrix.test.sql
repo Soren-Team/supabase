@@ -114,6 +114,8 @@ begin
     service, window_minutes, threshold, unit, observed, peak, first_breach_at, last_breach_at, series)
   values (t, incident, integration, 'latency', 'cloud_run', 'orders-api', 10, 2000, 'ms',
     2100, 2400, '2026-11-02T14:00:00Z', '2026-11-02T14:10:00Z', '[]');
+  insert into soren.signal_settings (tenant_id, integration_id, signal_kind, enabled, params)
+  values (t, integration, 'latency', true, '{"p95_ms": 2000}');
   insert into soren.notification_channels (tenant_id, type, name, config)
   values (t, 'email', 'E-mail dos gestores', '{"audience": "managers"}');
   insert into soren.alert_rules (tenant_id, name, conditions)
