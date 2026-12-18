@@ -70,12 +70,15 @@ select results_eq(
   $$values ('3000'::text)$$,
   'the analyst reads the settings of its own Organization'
 );
-select throws_ok(
-  $$update soren.signal_settings set enabled = false$$, '42501', null,
-  'a non-manager cannot update'
+update soren.signal_settings set enabled = false;
+select is(
+  (select enabled from soren.signal_settings), true,
+  'a non-manager cannot update (no row matches)'
 );
-select throws_ok(
-  $$delete from soren.signal_settings$$, '42501', null, 'a non-manager cannot delete'
+delete from soren.signal_settings;
+select is(
+  (select count(*)::int from soren.signal_settings), 1,
+  'a non-manager cannot delete (no row matches)'
 );
 select tests.clear_authentication();
 
@@ -87,12 +90,14 @@ select is(
   (select count(*)::int from soren.signal_settings), 0,
   'the other Organization sees no setting'
 );
-select throws_ok(
-  $$update soren.signal_settings set enabled = false
-    where integration_id = '00000000-0000-4000-8000-0000005101a1'$$,
-  '42501', null, 'the other Organization cannot update A''s setting'
-);
+update soren.signal_settings set enabled = false
+  where integration_id = '00000000-0000-4000-8000-0000005101a1';
 select tests.clear_authentication();
+select is(
+  (select enabled from soren.signal_settings
+   where integration_id = '00000000-0000-4000-8000-0000005101a1'), true,
+  'the other Organization cannot update A''s setting (no row matches)'
+);
 
 -- The shape checks: params must be an object of at most 2 KB, and the kind
 -- must be one of the six signals.
