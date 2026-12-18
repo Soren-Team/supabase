@@ -145,3 +145,22 @@ grant all on table soren.incident_signals to service_role;
 create trigger incident_signals_set_updated_at
   before update on soren.incident_signals
   for each row execute function soren.set_updated_at();
+
+-- The incident rows reference the rule catalog (composite FK), so the six
+-- signal rules enter `rule_definitions` with the rule_version the opener uses
+-- ('1'). Descriptions are product text in pt-BR, like the existing catalog.
+insert into soren.rule_definitions (code, version, category, severity_hint, description, active)
+values
+  ('SIG-LATENCY', '1', 'SIGNAL_LATENCY', 'medium',
+    'Latência p95 acima do limite por tempo sustentado (sinal do Monitoring).', true),
+  ('SIG-ERRORS', '1', 'SIGNAL_ERRORS', 'high',
+    'Taxa de erros 5xx acima do limite por tempo sustentado (sinal do Monitoring).', true),
+  ('SIG-TIMEOUT', '1', 'SIGNAL_TIMEOUT', 'medium',
+    'Estouros de tempo (HTTP 504) acima do limite por tempo sustentado (sinal do Monitoring).', true),
+  ('SIG-STOPPED', '1', 'SIGNAL_STOPPED', 'high',
+    'Serviço sem chamadas na janela configurada (sinal do Monitoring).', true),
+  ('SIG-VOLUME', '1', 'SIGNAL_VOLUME', 'medium',
+    'Volume de chamadas fora da faixa configurada (sinal do Monitoring).', true),
+  ('SIG-BACKLOG', '1', 'SIGNAL_BACKLOG', 'medium',
+    'Mensagem do Pub/Sub esperando há mais tempo que o limite (sinal do Monitoring).', true)
+on conflict (code, version) do nothing;
