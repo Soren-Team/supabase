@@ -50,6 +50,24 @@ create or replace function soren.read_incident(n soren.incidents, i soren.integr
   )
 $$;
 
+-- Postgres allows no subquery inside a check constraint, so the series
+-- validation lives in an immutable helper: an array of at most 144 points,
+-- each point an object.
+create function soren.signal_series_ok(series jsonb) returns boolean
+    language plpgsql immutable
+    as $$
+begin
+  if jsonb_typeof(signal_series_ok.series) <> 'array'
+    or jsonb_array_length(signal_series_ok.series) > 144 then
+    return false;
+  end if;
+  return not exists (
+    select 1 from jsonb_array_elements(signal_series_ok.series) e
+    where jsonb_typeof(e) <> 'object'
+  );
+end;
+$$;
+
 -- RF02: one row per signal incident: what breached, over which service, and
 -- the series snapshot that keeps the incident readable after the aggregates
 -- expire (45 days). Series has only numbers and the service name: no personal
@@ -88,23 +106,6 @@ create table soren.incident_signals (
     constraint incident_signals_series_check check (soren.signal_series_ok(series))
 );
 
--- Postgres allows no subquery inside a check constraint, so the series
--- validation lives in an immutable helper: an array of at most 144 points,
--- each point an object.
-create function soren.signal_series_ok(series jsonb) returns boolean
-    language plpgsql immutable
-    as $$
-begin
-  if jsonb_typeof(signal_series_ok.series) <> 'array'
-    or jsonb_array_length(signal_series_ok.series) > 144 then
-    return false;
-  end if;
-  return not exists (
-    select 1 from jsonb_array_elements(signal_series_ok.series) e
-    where jsonb_typeof(e) <> 'object'
-  );
-end;
-$$;
 
 comment on table soren.incident_signals is
   'Signal snapshot of an incident opened by a metric over its threshold: the breach facts and the series of up to 144 buckets.';
