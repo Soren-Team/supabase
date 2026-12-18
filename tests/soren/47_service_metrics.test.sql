@@ -45,7 +45,7 @@ select is(
 );
 
 -- The platform role (service_role) writes: one window per tenant.
-perform set_config('role', 'service_role', true);
+select set_config('role', 'service_role', true);
 insert into soren.service_metrics
   (tenant_id, integration_id, connector_id, app_type, service, bucket_start, bucket_seconds,
    source, request_count, error_count, timeout_count, latency_p50_ms, latency_p95_ms)
@@ -56,7 +56,7 @@ values
   ('00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1',
    '00000000-0000-4000-8000-0000004702b1', 'pubsub', 'billing-sub', '2026-12-17T14:00:00Z',
    300, 'monitoring', 800, null, null, null, null);
-perform tests.clear_authentication();
+select tests.clear_authentication();
 
 -- anon and authenticated cannot write.
 select tests.authenticate_as_anon();
@@ -92,7 +92,7 @@ select throws_ok(
 );
 select tests.clear_authentication();
 select is(
-  (select count(*) from soren.service_metrics), 2,
+  (select count(*)::int from soren.service_metrics), 2,
   'anon and authenticated wrote nothing: only the two platform rows exist'
 );
 
@@ -117,7 +117,7 @@ select results_eq(
 select tests.clear_authentication();
 
 -- Upsert on the same key updates instead of duplicating (the writer's SQL).
-perform set_config('role', 'service_role', true);
+select set_config('role', 'service_role', true);
 insert into soren.service_metrics
   (tenant_id, integration_id, connector_id, app_type, service, bucket_start, bucket_seconds,
    source, request_count, error_count)
@@ -128,10 +128,10 @@ values
 on conflict (connector_id, app_type, service, bucket_start, bucket_seconds, source)
 do update set request_count = excluded.request_count, error_count = excluded.error_count;
 select is(
-  (select count(*) from soren.service_metrics), 2, 'the same key upserted adds no row'
+  (select count(*)::int from soren.service_metrics), 2, 'the same key upserted adds no row'
 );
 select is(
-  (select request_count from soren.service_metrics where service = 'orders-api'), 1250,
+  (select request_count::int from soren.service_metrics where service = 'orders-api'), 1250,
   'the upsert overwrote the counters'
 );
 -- A different window or bucket size is a different key: a new row.
@@ -148,13 +148,13 @@ values
    '00000000-0000-4000-8000-0000004702a1', 'cloud_run', 'orders-api', '2026-12-17T14:00:00Z', 60,
    'monitoring');
 select is(
-  (select count(*) from soren.service_metrics), 4,
+  (select count(*)::int from soren.service_metrics), 4,
   'a different window or bucket size is a different key'
 );
-perform tests.clear_authentication();
+select tests.clear_authentication();
 
 -- Each check rejects its bad value.
-perform set_config('role', 'service_role', true);
+select set_config('role', 'service_role', true);
 select throws_ok(
   $$insert into soren.service_metrics (tenant_id, integration_id, connector_id, app_type, service,
     bucket_start, bucket_seconds, source)
@@ -251,7 +251,7 @@ select throws_ok(
     '2026-12-17T15:00:00Z', 300, 'monitoring')$$,
   '23514', null, 'a service name longer than 128 characters is refused'
 );
-perform tests.clear_authentication();
+select tests.clear_authentication();
 
 -- Retention: the ensure helper creates the month partition (idempotently), and
 -- `drop_expired_partitions` drops an expired service_metrics partition whole.
@@ -264,14 +264,14 @@ select is(
   soren.ensure_service_metric_partition('2026-10-20'), 'service_metrics_2026_10',
   'the helper is idempotent'
 );
-perform set_config('role', 'service_role', true);
+select set_config('role', 'service_role', true);
 insert into soren.service_metrics
   (tenant_id, integration_id, connector_id, app_type, service, bucket_start, bucket_seconds, source)
 values
   ('00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1',
    '00000000-0000-4000-8000-0000004702a1', 'cloud_run', 'old-api', '2026-10-15T14:00:00Z', 300,
    'monitoring');
-perform tests.clear_authentication();
+select tests.clear_authentication();
 select is(
   'service_metrics_2026_10' = any (soren.drop_expired_partitions()), true,
   'drop_expired_partitions drops the expired aggregates partition (45 days)'
@@ -281,7 +281,7 @@ select is(
   'the dropped partition is gone'
 );
 select is(
-  (select count(*) from soren.service_metrics where service = 'old-api'), 0,
+  (select count(*)::int from soren.service_metrics where service = 'old-api'), 0,
   'the expired rows went away with the partition'
 );
 
