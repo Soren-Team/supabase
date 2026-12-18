@@ -56,7 +56,8 @@ values
   ('00000000-0000-4000-8000-0000004700b1', '00000000-0000-4000-8000-0000004701b1',
    '00000000-0000-4000-8000-0000004702b1', 'pubsub', 'billing-sub', '2026-12-17T14:00:00Z',
    300, 'monitoring', 800, null, null, null, null);
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 
 -- anon and authenticated cannot write.
 select tests.authenticate_as_anon();
@@ -69,7 +70,8 @@ select throws_ok(
     'monitoring')$$,
   '42501', null, 'anon cannot write'
 );
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 select tests.authenticate_as(
   '00000000-0000-4000-8000-00000047a001', '00000000-0000-4000-8000-0000004700a1', 'analyst'
 );
@@ -90,7 +92,8 @@ select throws_ok(
   $$delete from soren.service_metrics where service = 'billing-sub'$$,
   '42501', null, 'authenticated cannot delete'
 );
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 select is(
   (select count(*)::int from soren.service_metrics), 2,
   'anon and authenticated wrote nothing: only the two platform rows exist'
@@ -105,7 +108,8 @@ select results_eq(
   $$values ('orders-api'::text)$$,
   'Acme sees only its own service'
 );
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 select tests.authenticate_as(
   '00000000-0000-4000-8000-00000047b001', '00000000-0000-4000-8000-0000004700b1', 'owner'
 );
@@ -114,7 +118,8 @@ select results_eq(
   $$values ('billing-sub'::text)$$,
   'Varejo sees only its own service'
 );
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 
 -- Upsert on the same key updates instead of duplicating (the writer's SQL).
 select set_config('role', 'service_role', true);
@@ -151,7 +156,8 @@ select is(
   (select count(*)::int from soren.service_metrics), 4,
   'a different window or bucket size is a different key'
 );
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 
 -- Each check rejects its bad value.
 select set_config('role', 'service_role', true);
@@ -251,7 +257,8 @@ select throws_ok(
     '2026-12-17T15:00:00Z', 300, 'monitoring')$$,
   '23514', null, 'a service name longer than 128 characters is refused'
 );
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 
 -- Retention: the ensure helper creates the month partition (idempotently), and
 -- `drop_expired_partitions` drops an expired service_metrics partition whole.
@@ -271,7 +278,8 @@ values
   ('00000000-0000-4000-8000-0000004700a1', '00000000-0000-4000-8000-0000004701a1',
    '00000000-0000-4000-8000-0000004702a1', 'cloud_run', 'old-api', '2026-10-15T14:00:00Z', 300,
    'monitoring');
-select tests.clear_authentication();
+select set_config('request.jwt.claims', '', true);
+reset role;
 select is(
   'service_metrics_2026_10' = any (soren.drop_expired_partitions()), true,
   'drop_expired_partitions drops the expired aggregates partition (45 days)'
