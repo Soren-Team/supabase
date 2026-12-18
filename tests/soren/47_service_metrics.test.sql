@@ -24,7 +24,10 @@ insert into soren.connectors (id, tenant_id, integration_id, provider, name) val
 
 select plan(34);
 
-select has_table('soren', 'service_metrics');
+select is(
+  to_regclass('soren.service_metrics') is not null, true,
+  'the aggregates table exists'
+);
 select is(
   (select relrowsecurity from pg_class where oid = 'soren.service_metrics'::regclass), true,
   'RLS is on'
