@@ -2,7 +2,7 @@
 -- (RF16) and still refuses a provider outside the list. Nothing else changes.
 begin;
 \ir ../helpers/tenancy.psql
-select plan(4);
+select plan(3);
 
 select tests.create_tenant('00000000-0000-4000-8000-0000004800a1', 'acme-48');
 insert into soren.integrations (id, tenant_id, name, environment, source_system, target_system)
