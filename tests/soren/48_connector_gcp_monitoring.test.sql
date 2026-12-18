@@ -24,7 +24,7 @@ insert into soren.connectors (id, tenant_id, integration_id, provider, name)
 values ('00000000-0000-4000-8000-0000004802a2', '00000000-0000-4000-8000-0000004800a1',
   '00000000-0000-4000-8000-0000004801a1', 'gcp', 'Cloud Logging');
 select is(
-  (select count(*) from soren.connectors where tenant_id = '00000000-0000-4000-8000-0000004800a1'),
+  (select count(*)::int from soren.connectors where tenant_id = '00000000-0000-4000-8000-0000004800a1'),
   2, 'the logging provider still creates connectors'
 );
 
